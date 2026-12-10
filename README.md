@@ -47,3 +47,20 @@ npm run test:ai
 npm run test:backend
 npm run build
 ```
+
+## Deploy Backend to Render
+The repository includes a Render Blueprint ([`render.yaml`](render.yaml)) pre-configured for the Express + MongoDB backend:
+
+1. Create a new **Web Service** (or **Blueprint**) on Render linked to this repository (`main` branch).
+2. Use these service settings if configuring manually:
+   - **Root Directory**: `backend`
+   - **Build Command**: `npm ci`
+   - **Start Command**: `npm start`
+   - **Health Check Path**: `/api/health`
+3. Configure Environment Variables on Render:
+   - `NODE_ENV=production`
+   - `MONGODB_URI=<your MongoDB Atlas URI>` (whitelist `0.0.0.0/0` or Render outbound IPs in MongoDB Atlas Network Access)
+   - `JWT_SECRET=<strong random secret>`
+   - `CORS_ORIGIN=<comma-separated frontend origins, optional>`
+   - `AI_SERVICE_URL=<optional deployed FastAPI URL; falls back cleanly to built-in Node engine if omitted>`
+   - Do **not** set `PORT` manually; Render injects `PORT` dynamically.
