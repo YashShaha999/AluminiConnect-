@@ -16,6 +16,10 @@ import {
 
 const router = Router();
 
+function shouldExposeDevOtp() {
+  return process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_PREVIEW === 'true';
+}
+
 router.get('/demo-accounts', (_req, res) => {
   res.json({
     accounts: [
@@ -140,7 +144,7 @@ router.post('/send-otp', async (req, res, next) => {
       expiresAt,
     };
 
-    if (process.env.NODE_ENV !== 'production') {
+    if (shouldExposeDevOtp()) {
       payload.devOtpPreview = otpCode;
     }
 
@@ -542,7 +546,7 @@ router.post('/change-email/send-otp', authenticate, async (req, res, next) => {
       message: `6-digit verification OTP sent to ${newEmail}. Valid for 10 minutes.`,
       expiresAt,
     };
-    if (process.env.NODE_ENV !== 'production') {
+    if (shouldExposeDevOtp()) {
       payload.devOtpPreview = otpCode;
     }
 

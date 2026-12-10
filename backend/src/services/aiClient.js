@@ -1,12 +1,20 @@
 function getAiUrl() {
-  return (process.env.AI_SERVICE_URL || 'http://127.0.0.1:8001').replace(/\/$/, '');
+  const configured = String(process.env.AI_SERVICE_URL || '').trim();
+  if (!configured && process.env.NODE_ENV === 'production') {
+    return null;
+  }
+  return (configured || 'http://127.0.0.1:8001').replace(/\/$/, '');
 }
 
 async function postToAiService(path, payload) {
+  const baseUrl = getAiUrl();
+  if (!baseUrl) {
+    return { ok: false, data: null };
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 1800);
   try {
-    const res = await fetch(`${getAiUrl()}${path}`, {
+    const res = await fetch(`${baseUrl}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -38,10 +46,14 @@ function computeOverlapScore(sourceSkills = [], targetSkills = [], baseBonus = 0
 }
 
 export async function getAiHealth() {
+  const baseUrl = getAiUrl();
+  if (!baseUrl) {
+    return { connected: false, status: 'fallback', engine: 'node-deterministic-fallback' };
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 1000);
   try {
-    const res = await fetch(`${getAiUrl()}/health`, { signal: controller.signal });
+    const res = await fetch(`${baseUrl}/health`, { signal: controller.signal });
     if (res.ok) {
       const data = await res.json();
       return { connected: true, ...data };

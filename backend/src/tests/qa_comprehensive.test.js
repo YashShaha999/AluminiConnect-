@@ -675,3 +675,65 @@ test('Day-2 Admin Governance & Day-0 Bootstrap/One-Time Setup Lifecycle', async 
     }
   }
 });
+
+test('Production readiness: root info route, CORS_ORIGIN enforcement, and OTP preview toggle', async () => {
+  const rootRes = await reqApi('/');
+  assert.equal(rootRes.status, 200);
+  assert.equal(rootRes.data.status, 'ok');
+  assert.equal(rootRes.data.health, '/api/health');
+
+  const savedEnv = {
+    CORS_ORIGIN: process.env.CORS_ORIGIN,
+    NODE_ENV: process.env.NODE_ENV,
+    ALLOW_DEV_OTP_PREVIEW: process.env.ALLOW_DEV_OTP_PREVIEW,
+  };
+
+  let corsServer;
+  try {
+    process.env.CORS_ORIGIN = 'https://portal.example.edu';
+    const corsApp = createApp();
+    await new Promise((resolve) => {
+      corsServer = corsApp.listen(0, '127.0.0.1', resolve);
+    });
+    const corsUrl = `http://127.0.0.1:${corsServer.address().port}`;
+
+    const allowedRes = await fetch(`${corsUrl}/api/health`, {
+      headers: { Origin: 'https://portal.example.edu' },
+    });
+    assert.equal(allowedRes.status, 200);
+    assert.equal(allowedRes.headers.get('access-control-allow-origin'), 'https://portal.example.edu');
+
+    const deniedRes = await fetch(`${corsUrl}/api/health`, {
+      headers: { Origin: 'https://evil.example.com' },
+    });
+    assert.equal(deniedRes.status, 403);
+
+    process.env.NODE_ENV = 'production';
+    delete process.env.ALLOW_DEV_OTP_PREVIEW;
+    const prodOtpHidden = await reqApi('/api/auth/send-otp', {
+      method: 'POST',
+      body: { email: 'prod.hidden@alumini.edu' },
+    });
+    assert.equal(prodOtpHidden.status, 200);
+    assert.equal(prodOtpHidden.data.devOtpPreview, undefined);
+
+    process.env.ALLOW_DEV_OTP_PREVIEW = 'true';
+    const prodOtpShown = await reqApi('/api/auth/send-otp', {
+      method: 'POST',
+      body: { email: 'prod.preview@alumini.edu' },
+    });
+    assert.equal(prodOtpShown.status, 200);
+    assert.ok(prodOtpShown.data.devOtpPreview);
+  } finally {
+    if (corsServer) {
+      await new Promise((resolve) => corsServer.close(resolve));
+    }
+    for (const [key, val] of Object.entries(savedEnv)) {
+      if (val === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = val;
+      }
+    }
+  }
+});

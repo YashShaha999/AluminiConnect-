@@ -15,13 +15,45 @@ import notificationsRoutes from './routes/notifications.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import aiRoutes from './routes/ai.routes.js';
 
+function buildCorsOptions() {
+  const raw = String(process.env.CORS_ORIGIN || '').trim();
+  if (!raw || raw === '*') {
+    return {};
+  }
+  const allowedOrigins = raw
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+  return {
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      const err = new Error(`CORS origin denied: ${origin}`);
+      err.status = 403;
+      return callback(err);
+    },
+    credentials: true,
+  };
+}
+
 export function createApp() {
   const app = express();
 
+  app.set('trust proxy', 1);
   app.use(helmet());
-  app.use(cors());
+  app.use(cors(buildCorsOptions()));
   app.use(express.json({ limit: '2mb' }));
   app.use(sanitizeRequestMiddleware);
+
+  app.get('/', (_req, res) => {
+    res.json({
+      status: 'ok',
+      service: 'aluminiconnect-express-api',
+      health: '/api/health',
+    });
+  });
 
   app.get('/api/health', (_req, res) => {
     const dbReady = mongoose.connection.readyState === 1;
