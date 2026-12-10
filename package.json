@@ -1,0 +1,17 @@
+{
+  "name": "aluminiconnect",
+  "version": "1.0.0",
+  "description": "AluminiConnect - Full-Fledged MERN Stack & AI Platform for Centralized Alumni Data and Engagement (SIH 25017)",
+  "private": true,
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:ai": "python -m uvicorn main:app --app-dir ai-service --host 127.0.0.1 --port 8001 --reload",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix frontend run build",
+    "test:ai": "python -m pytest ai-service/tests -v",
+    "test:backend": "npm --prefix backend test",
+    "test": "npm run test:ai && npm run test:backend"
+  }
+}
