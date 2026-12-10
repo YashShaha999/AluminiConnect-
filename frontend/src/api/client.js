@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'aluminiconnect_token';
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -22,7 +23,7 @@ export async function apiFetch(path, { method = 'GET', body = null, headers = {}
     finalHeaders['Content-Type'] = 'application/json';
   }
 
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE_URL}/api${path}`, {
     method,
     headers: finalHeaders,
     body: body ? (body instanceof FormData ? body : JSON.stringify(body)) : undefined,
